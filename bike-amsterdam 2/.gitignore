@@ -1,0 +1,4 @@
+*.geojson
+*.pbf
+__pycache__/
+.DS_Store

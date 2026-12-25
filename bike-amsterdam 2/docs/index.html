@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rustig: calm bike routes</title>
+<meta name="claude:search" content="A bike navigation app for Amsterdam with a clean street map in the style of a phone maps app. Search a street and house number or tap the map, and it compares a calm route with the quickest one, keeps the detour under a limit you choose, colours the route by bike path, quiet street, painted lane or busy road, and gives turn-by-turn directions in a tilted navigation view. Also known as a bicycle route planner or cycling sat-nav.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1f27" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rustig">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-mode="idle">
+<div id="map" role="application" aria-label="Map of Amsterdam"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm9.5 16-4.9-4.9"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 4v15m0 0-4-4m4 4 4-4M16 20V5m0 0-4 4m4-4 4 4"/></symbol>
+<symbol id="i-loc" viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.6l7.2 2.7 2.7 7.2Z"/></symbol>
+<symbol id="i-bike" viewBox="0 0 24 24"><circle cx="5.5" cy="16" r="3.8"/><circle cx="18.5" cy="16" r="3.8"/><path d="M5.5 16 9 8.5h6.5L18.5 16M9 8.500l4 7.5 3-7.500M7.5 8.500h3M15.5 8.5 14.8 6h2.4"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.6 7-11.500a7 7 0 1 0-14 0C5 14.4 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.4"/></symbol>
+<symbol id="i-train" viewBox="0 0 24 24"><rect x="6" y="3.5" width="12" height="13" rx="3"/><path d="M6 11h12M9 20l1.5-3.500M15 20l-1.5-3.500M9.3 13.800h.1M14.7 13.800h.1"/></symbol>
+<symbol id="i-tree" viewBox="0 0 24 24"><path d="M12 21v-7m0 0a5.5 5.5 0 1 0-3.5-9.700A5 5 0 0 0 7 14Z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.300l3.3 2"/></symbol>
+<symbol id="t-straight" viewBox="0 0 24 24"><path d="M12 21V4m0 0L6.5 9.500M12 4l5.5 5.5"/></symbol>
+<symbol id="t-right" viewBox="0 0 24 24"><path d="M6 21v-8a4 4 0 0 1 4-4h9m0 0-5-5m5 5-5 5"/></symbol>
+<symbol id="t-slight" viewBox="0 0 24 24"><path d="M7 21v-6.500L17 5m0 0H9.800M17 5v7.2"/></symbol>
+<symbol id="t-sharp" viewBox="0 0 24 24"><path d="M6 21V5l11.5 10.500m0 0V8.500m0 7h-7"/></symbol>
+<symbol id="t-uturn" viewBox="0 0 24 24"><path d="M17 21V9a5 5 0 0 0-10 0v8m0 0-4-4m4 4 4-4"/></symbol>
+<symbol id="t-ferry" viewBox="0 0 24 24"><path d="M4 14h16l-2.5 5h-11ZM7 14V9h10v5M12 9V5"/></symbol>
+<symbol id="t-flag" viewBox="0 0 24 24"><path d="M6 21V4h12l-2.5 4L18 12H6"/></symbol>
+</defs></svg>
+
+<section id="panel" aria-label="Search and directions">
+  <form id="bar" role="search" autocomplete="off">
+    <button type="button" id="back" class="ic" aria-label="Back"><svg><use href="#i-back"/></svg></button>
+    <svg class="mag" aria-hidden="true"><use href="#i-search"/></svg>
+    <input id="q" type="text" inputmode="search" enterkeyhint="search" placeholder="Where to?" aria-label="Search a street, address or place" autocorrect="off" spellcheck="false">
+    <button type="button" id="qx" class="ic" aria-label="Clear search"><svg><use href="#i-x"/></svg></button>
+  </form>
+  <div id="trip">
+    <div class="ends">
+      <button id="fromB"><i class="d a"></i><span></span></button>
+      <button id="toB"><i class="d b"></i><span></span></button>
+    </div>
+    <button id="swap" class="ic" aria-label="Swap start and destination"><svg><use href="#i-swap"/></svg></button>
+    <button id="close" class="ic" aria-label="Close directions"><svg><use href="#i-x"/></svg></button>
+  </div>
+  <ul id="results" role="listbox" aria-label="Search results"></ul>
+</section>
+
+<div id="tools">
+  <button id="north" class="fab" aria-label="Turn the map back to north"><b>N</b></button>
+  <button id="netB" class="fab" aria-pressed="false" aria-label="Show the city bike network" title="City bike network"><svg><use href="#i-bike"/></svg></button>
+  <button id="locB" class="fab" aria-label="Go to my location" title="My location"><svg><use href="#i-loc"/></svg></button>
+</div>
+<div id="legend"></div>
+
+<section id="sheet" aria-label="Details"><div id="grab"><i></i></div><div id="body"></div></section>
+
+<div id="turn" aria-live="polite"><svg><use/></svg><div><b></b><span></span></div></div>
+<div id="nav"><div><b id="nMin"></b><span id="nSub"></span><span id="nOn"><i></i><em></em></span></div><button id="nSpd" class="soft">4×</button><button id="nEnd" class="end">End</button></div>
+<button id="recenter">Re-centre</button>
+<div id="toast" role="status"></div>
+<div id="attr">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://maps.amsterdam.nl/fietsnetten/">Gemeente Amsterdam</a></div>
+<div id="boot"><b>Rustig</b><div><i></i></div></div>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script src="map.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
